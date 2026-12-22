@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Sugar Swirl GP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="canvas-wrap" aria-label="Sugar Swirl GP 3D race track"></div>
+    <div id="speed-lines" class="speed-lines" aria-hidden="true"></div>
+
+    <!-- TITLE OVERLAY (live 3D hero center kept wide open for the fatty car!) -->
+    <div id="title-overlay" class="overlay title-overlay">
+      <header class="title-hero">
+        <h1 class="game-title">Sugar Swirl GP</h1>
+        <p class="game-subtitle">Pick your chubby dessert racer and zoom across the candy circuit.</p>
+      </header>
+
+      <div class="title-dock frosted-panel">
+        <div class="car-picker" id="car-picker" role="radiogroup" aria-label="Choose your car"></div>
+
+        <div class="dock-controls">
+          <div class="segmented-group" role="radiogroup" aria-label="Race mode">
+            <button type="button" class="seg-btn is-active" data-mode="race" role="radio" aria-checked="true">
+              3-Lap Race
+            </button>
+            <button type="button" class="seg-btn" data-mode="timetrial" role="radio" aria-checked="false">
+              Time Trial
+            </button>
+          </div>
+
+          <div class="segmented-group" role="radiogroup" aria-label="Difficulty">
+            <button type="button" class="seg-btn is-active" data-diff="sweet" role="radio" aria-checked="true">
+              Sweet
+            </button>
+            <button type="button" class="seg-btn" data-diff="spicy" role="radio" aria-checked="false">
+              Spicy
+            </button>
+          </div>
+
+          <button type="button" id="start-race-btn" class="primary-cta">Start Race</button>
+        </div>
+
+        <p class="controls-hint">
+          Drive: WASD or Arrows &nbsp;&bull;&nbsp; Hop &amp; Drift: Space &nbsp;&bull;&nbsp; Sugar Boost: E &nbsp;&bull;&nbsp; Reset: R
+        </p>
+      </div>
+    </div>
+
+    <!-- ACTIVE RACE HUD -->
+    <div id="race-hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="hud-pill rank-pill" id="rank-wrap">
+            <span class="hud-label">Place</span>
+            <span class="hud-value tabular" id="hud-rank">1st</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Lap</span>
+            <span class="hud-value tabular" id="hud-lap">1/3</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Time</span>
+            <span class="hud-value tabular" id="hud-timer">00:00.0</span>
+          </div>
+          <div class="hud-pill star-pill">
+            <span class="star-icon" aria-hidden="true">&#9733;</span>
+            <span class="hud-value tabular" id="hud-stars">0</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="btn-cam" class="icon-btn" title="Switch camera (C)" aria-label="Switch camera">
+            Cam: Chase
+          </button>
+          <button type="button" id="btn-music" class="icon-btn" title="Toggle music (N)" aria-label="Toggle music">
+            Music On
+          </button>
+          <button type="button" id="btn-mute" class="icon-btn" title="Mute audio (M)" aria-label="Toggle mute">
+            Sound On
+          </button>
+          <button type="button" id="btn-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause race">
+            Pause
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Countdown / Event Callout -->
+      <div id="callout" class="callout hidden"></div>
+
+      <div class="hud-bottom">
+        <div class="minimap-wrap frosted-panel">
+          <canvas id="minimap" width="156" height="156" aria-label="Track minimap"></canvas>
+        </div>
+
+        <div class="speed-cluster frosted-panel">
+          <div class="speed-readout">
+            <span class="speed-num tabular" id="hud-speed">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+          <div class="boost-wrap">
+            <div class="boost-label-row">
+              <span class="boost-label">Sugar Boost</span>
+              <span class="boost-key" id="boost-status">E</span>
+            </div>
+            <div class="boost-track">
+              <div class="boost-fill" id="boost-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch driving controls">
+        <div class="touch-side">
+          <button type="button" class="touch-btn" data-touch="left" aria-label="Steer left">&#9664;</button>
+          <button type="button" class="touch-btn" data-touch="right" aria-label="Steer right">&#9654;</button>
+        </div>
+        <div class="touch-side touch-right">
+          <button type="button" class="touch-btn touch-boost" data-touch="boost" aria-label="Sugar Boost">Boost</button>
+          <button type="button" class="touch-btn touch-drift" data-touch="drift" aria-label="Drift">Drift</button>
+          <button type="button" class="touch-btn touch-gas" data-touch="gas" aria-label="Accelerate">Gas</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card frosted-panel">
+        <h2 class="modal-title">Race Paused</h2>
+        <div class="modal-actions">
+          <button type="button" id="btn-resume" class="primary-cta">Resume</button>
+          <button type="button" id="btn-restart-pause" class="secondary-btn">Restart</button>
+          <button type="button" id="btn-menu-pause" class="secondary-btn">Change Car</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINISH PODIUM OVERLAY -->
+    <div id="finish-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card frosted-panel finish-card">
+        <h2 class="modal-title" id="finish-title">Sweet Victory!</h2>
+        <p class="finish-summary" id="finish-summary">1st place in 01:12.4</p>
+
+        <ol class="standings-list" id="standings-list"></ol>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-race-again" class="primary-cta">Race Again</button>
+          <button type="button" id="btn-menu-finish" class="secondary-btn">Change Car</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
