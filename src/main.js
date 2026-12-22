@@ -315,27 +315,56 @@ const camLookAt = new THREE.Vector3();
 const smoothCamPos = new THREE.Vector3(0, 7, 14);
 const smoothLookAt = new THREE.Vector3(0, 2, -6);
 
+// --- Interactive Title Screen Drag-to-Orbit State ---
+let menuOrbitAngle = 0;
+let menuDragging = false;
+let menuDragLastX = 0;
+let menuDragIdleTimer = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'menu') return;
+  menuDragging = true;
+  menuDragLastX = e.clientX;
+  menuDragIdleTimer = 2.5;
+  renderer.domElement.style.cursor = 'grabbing';
+});
+window.addEventListener('pointermove', (e) => {
+  if (!menuDragging || gameState !== 'menu') return;
+  const dx = e.clientX - menuDragLastX;
+  menuDragLastX = e.clientX;
+  menuOrbitAngle -= dx * 0.01;
+  menuDragIdleTimer = 2.5;
+});
+window.addEventListener('pointerup', () => {
+  menuDragging = false;
+  renderer.domElement.style.cursor = '';
+});
+
 function updateCamera(dt) {
   if (!player) return;
 
   if (gameState === 'menu') {
-    // Showcase the adorable front face with the ENTIRE Giant Donut Arch cleanly framed!
-    const angle = Math.sin(elapsed * 0.34) * 0.22;
-    const dist = 16.0;
+    // Closer boutique hero showcase with interactive 360-degree drag-to-orbit!
+    if (menuDragIdleTimer > 0) {
+      menuDragIdleTimer -= dt;
+    } else {
+      menuOrbitAngle = THREE.MathUtils.lerp(menuOrbitAngle, Math.sin(elapsed * 0.34) * 0.24, 1 - Math.exp(-1.5 * dt));
+    }
+    const dist = 11.4;
     const fwdX = -Math.sin(player.heading);
     const fwdZ = -Math.cos(player.heading);
-    const camAngle = Math.atan2(fwdX, fwdZ) + angle;
+    const camAngle = Math.atan2(fwdX, fwdZ) + menuOrbitAngle;
     camTargetPos.set(
       player.pos.x + Math.sin(camAngle) * dist,
-      player.pos.y + 2.6,
+      player.pos.y + 2.65,
       player.pos.z + Math.cos(camAngle) * dist
     );
-    camLookAt.set(player.pos.x, player.pos.y + 3.25, player.pos.z);
-    smoothCamPos.lerp(camTargetPos, 1 - Math.exp(-6 * dt));
-    smoothLookAt.lerp(camLookAt, 1 - Math.exp(-8 * dt));
+    camLookAt.set(player.pos.x, player.pos.y + 2.15, player.pos.z);
+    smoothCamPos.lerp(camTargetPos, 1 - Math.exp(-8 * dt));
+    smoothLookAt.lerp(camLookAt, 1 - Math.exp(-10 * dt));
     camera.position.copy(smoothCamPos);
     camera.lookAt(smoothLookAt);
-    const menuFov = camera.aspect < 1 ? 68 : 62;
+    const menuFov = camera.aspect < 1 ? 66 : 58;
     if (Math.abs(camera.fov - menuFov) > 0.1) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, menuFov, 1 - Math.exp(-5 * dt));
       camera.updateProjectionMatrix();
